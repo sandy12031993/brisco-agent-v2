@@ -1,0 +1,298 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://brisco.test/schemas/planner.refs.schema.json",
+  "title": "Planner References Schema",
+  "description": "Essential references the Task Planner needs for migration planning",
+  "type": "object",
+  "required": ["meta", "references"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["job_id", "generated_at", "source_slice"],
+      "properties": {
+        "job_id": { "type": "string" },
+        "generated_at": { "type": "string", "format": "date-time" },
+        "source_slice": { "type": "string", "description": "Reference to slice.json that generated this" },
+        "source_mapping": { "type": "string", "description": "Reference to mapping.hints.json" }
+      }
+    },
+
+    "references": {
+      "type": "object",
+      "description": "Organized references by category",
+      "properties": {
+        "critical_functions": {
+          "type": "array",
+          "description": "Functions that MUST be reviewed before migration",
+          "items": {
+            "type": "object",
+            "required": ["name", "file", "line", "reason"],
+            "properties": {
+              "name": { "type": "string" },
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "signature": { "type": "string" },
+              "reason": { "enum": ["security_sensitive", "business_critical", "data_mutation", "complex_logic", "external_dependency"] },
+              "usage_count": { "type": "integer", "description": "How many places call this" },
+              "notes": { "type": "string" }
+            }
+          }
+        },
+
+        "business_logic": {
+          "type": "array",
+          "description": "Key business rules that must be preserved",
+          "items": {
+            "type": "object",
+            "required": ["description", "location"],
+            "properties": {
+              "description": { "type": "string" },
+              "location": { "type": "string" },
+              "code_snippet": { "type": "string" },
+              "conditions": { "type": "array", "items": { "type": "string" } },
+              "impact": { "enum": ["critical", "high", "medium", "low"] }
+            }
+          }
+        },
+
+        "data_structures": {
+          "type": "array",
+          "description": "Important data structures and their usage",
+          "items": {
+            "type": "object",
+            "required": ["name", "type"],
+            "properties": {
+              "name": { "type": "string" },
+              "type": { "enum": ["array", "object", "session", "database", "api_response"] },
+              "structure": { "type": "object", "description": "Field definitions" },
+              "source": { "type": "string" },
+              "consumers": { "type": "array", "items": { "type": "string" } },
+              "validation_rules": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+
+        "database_operations": {
+          "type": "array",
+          "description": "All database operations that need review",
+          "items": {
+            "type": "object",
+            "required": ["file", "line", "type", "tables"],
+            "properties": {
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "type": { "enum": ["SELECT", "INSERT", "UPDATE", "DELETE", "UPSERT", "TRANSACTION"] },
+              "tables": { "type": "array", "items": { "type": "string" } },
+              "query": { "type": "string" },
+              "parameterized": { "type": "boolean" },
+              "migration_note": { "type": "string" }
+            }
+          }
+        },
+
+        "authentication_flow": {
+          "type": "object",
+          "description": "How authentication currently works",
+          "properties": {
+            "session_vars": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "purpose": { "type": "string" },
+                  "set_in": { "type": "array", "items": { "type": "string" } },
+                  "checked_in": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            },
+            "permission_checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "location": { "type": "string" },
+                  "condition": { "type": "string" },
+                  "roles": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            },
+            "login_flow": {
+              "type": "array",
+              "description": "Step-by-step login process",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "step": { "type": "integer" },
+                  "file": { "type": "string" },
+                  "action": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+
+        "api_surface": {
+          "type": "array",
+          "description": "All API endpoints exposed by legacy code",
+          "items": {
+            "type": "object",
+            "required": ["file", "method", "params"],
+            "properties": {
+              "file": { "type": "string" },
+              "method": { "enum": ["GET", "POST", "ANY"] },
+              "params": { "type": "array", "items": { "type": "string" } },
+              "response_format": { "type": "string" },
+              "consumers": {
+                "type": "array",
+                "description": "What depends on this endpoint",
+                "items": { "type": "string" }
+              },
+              "must_preserve": {
+                "type": "boolean",
+                "description": "True if contract must remain unchanged"
+              }
+            }
+          }
+        },
+
+        "external_dependencies": {
+          "type": "array",
+          "description": "Third-party services and integrations",
+          "items": {
+            "type": "object",
+            "required": ["name", "type"],
+            "properties": {
+              "name": { "type": "string" },
+              "type": { "enum": ["api", "library", "service", "database", "file_system", "other"] },
+              "used_in": { "type": "array", "items": { "type": "string" } },
+              "credentials": { "type": "string", "description": "Where credentials are stored" },
+              "migration_note": { "type": "string" }
+            }
+          }
+        },
+
+        "config_values": {
+          "type": "array",
+          "description": "Configuration values referenced in code",
+          "items": {
+            "type": "object",
+            "required": ["key", "source"],
+            "properties": {
+              "key": { "type": "string" },
+              "value": { "type": "string" },
+              "source": { "type": "string", "description": "Config file or env var" },
+              "used_in": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+
+        "file_operations": {
+          "type": "array",
+          "description": "File system operations that need attention",
+          "items": {
+            "type": "object",
+            "required": ["file", "line", "operation"],
+            "properties": {
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "operation": { "enum": ["read", "write", "upload", "delete", "move"] },
+              "path": { "type": "string" },
+              "permissions_check": { "type": "boolean" },
+              "migration_note": { "type": "string" }
+            }
+          }
+        },
+
+        "security_concerns": {
+          "type": "array",
+          "description": "Security issues that must be addressed",
+          "items": {
+            "type": "object",
+            "required": ["severity", "type", "file", "line"],
+            "properties": {
+              "severity": { "enum": ["critical", "high", "medium", "low"] },
+              "type": { "enum": ["sql_injection", "xss", "csrf", "auth_bypass", "code_execution", "file_inclusion", "other"] },
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "description": { "type": "string" },
+              "code_snippet": { "type": "string" },
+              "remediation": { "type": "string" }
+            }
+          }
+        },
+
+        "test_coverage": {
+          "type": "object",
+          "description": "Current testing status",
+          "properties": {
+            "has_tests": { "type": "boolean" },
+            "test_files": { "type": "array", "items": { "type": "string" } },
+            "coverage_gaps": {
+              "type": "array",
+              "description": "Areas lacking test coverage",
+              "items": { "type": "string" }
+            }
+          }
+        },
+
+        "migration_order": {
+          "type": "array",
+          "description": "Suggested order for migration based on dependencies",
+          "items": {
+            "type": "object",
+            "required": ["phase", "items"],
+            "properties": {
+              "phase": { "type": "integer" },
+              "name": { "type": "string" },
+              "items": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "prerequisites": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "estimated_effort": { "enum": ["trivial", "small", "medium", "large", "xlarge"] }
+            }
+          }
+        },
+
+        "rollback_strategy": {
+          "type": "object",
+          "description": "How to safely rollback if needed",
+          "properties": {
+            "approach": { "enum": ["feature_flag", "parallel_run", "proxy", "database_version"] },
+            "critical_points": {
+              "type": "array",
+              "description": "Points where rollback becomes difficult",
+              "items": { "type": "string" }
+            },
+            "data_backup_required": { "type": "boolean" }
+          }
+        }
+      }
+    },
+
+    "summary": {
+      "type": "object",
+      "description": "Quick reference summary",
+      "properties": {
+        "total_functions": { "type": "integer" },
+        "critical_functions": { "type": "integer" },
+        "total_db_operations": { "type": "integer" },
+        "security_issues": {
+          "type": "object",
+          "properties": {
+            "critical": { "type": "integer" },
+            "high": { "type": "integer" },
+            "medium": { "type": "integer" },
+            "low": { "type": "integer" }
+          }
+        },
+        "estimated_complexity": { "enum": ["trivial", "simple", "moderate", "complex", "very_complex"] },
+        "recommendation": { "type": "string" }
+      }
+    }
+  }
+}

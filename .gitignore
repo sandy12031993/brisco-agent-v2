@@ -1,0 +1,64 @@
+# ===============================
+# Agent Framework Git Ignore
+# ===============================
+
+# 🔹 OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+*.log
+
+# 🔹 Python / Node / PHP caches
+__pycache__/
+*.pyc
+*.pyo
+node_modules/
+vendor/
+.env
+.env.local
+.env.*.backup
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+composer.lock
+
+# 🔹 Generated Analysis / Planner runs
+analysis/runs/
+planner/runs/
+migration/runs/
+testing/runs/
+orchestrator/runs/
+
+# 🔹 Temporary tool caches
+tools/
+tmp/
+scratch/
+cache/
+*.bak
+*.tmp
+
+# 🔹 Docker build artifacts
+agent-docker/.env
+agent-docker/.env.local
+agent-docker/.env.production
+agent-docker/.env.development
+agent-docker/logs/
+agent-docker/tmp/
+agent-docker/.cache/
+
+# 🔹 Markdown/Reports Outputs
+*.md.backup
+*.pdf
+*.html
+reports/
+docs/generated/
+
+# 🔹 AI / Model Context files
+*.jsonl
+*.sqlite
+*.db
+history/
+sessions/

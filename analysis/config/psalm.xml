@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<psalm errorLevel="6" resolveFromConfigFile="false">
+    <projectFiles>
+        <directory name="/core" />
+        <directory name="/laravel/app" />
+        <directory name="/laravel/routes" />
+        <ignoreFiles>
+            <directory name="/core/phpmyadmin" />
+            <directory name="/laravel/vendor" />
+            <directory name="/laravel/storage" />
+        </ignoreFiles>
+    </projectFiles>
+    <cacheDirectory>null</cacheDirectory>
+    <issueHandlers>
+        <UndefinedVariable errorLevel="suppress" />
+        <MixedAssignment errorLevel="suppress" />
+    </issueHandlers>
+</psalm>

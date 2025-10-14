@@ -1,0 +1,358 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://brisco.test/schemas/slice.schema.json",
+  "title": "Task Slice Schema",
+  "description": "Per-task analysis slice with focused scope, dossier, endpoints, database, and auth",
+  "type": "object",
+  "required": ["meta", "scope", "dossier"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["job_id", "task_name", "created_at"],
+      "properties": {
+        "job_id": { "type": "string" },
+        "task_name": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "seed_file": { "type": "string" },
+        "analysis_depth": { "type": "integer", "minimum": 1, "maximum": 10 }
+      }
+    },
+
+    "scope": {
+      "type": "object",
+      "description": "Boundaries and entry points for this task slice",
+      "required": ["entry_points", "included_files"],
+      "properties": {
+        "entry_points": {
+          "type": "array",
+          "description": "Initial files that define this slice",
+          "items": { "type": "string" }
+        },
+        "included_files": {
+          "type": "array",
+          "description": "All files in the dependency graph",
+          "items": {
+            "type": "object",
+            "required": ["path", "stack"],
+            "properties": {
+              "path": { "type": "string" },
+              "relative_path": { "type": "string" },
+              "stack": { "enum": ["core", "laravel", "vue"] },
+              "depth": { "type": "integer" },
+              "size_bytes": { "type": "integer" }
+            }
+          }
+        },
+        "excluded_paths": {
+          "type": "array",
+          "description": "Paths explicitly excluded from analysis",
+          "items": { "type": "string" }
+        },
+        "max_depth_reached": { "type": "boolean" }
+      }
+    },
+
+    "dossier": {
+      "type": "object",
+      "description": "Detailed page/feature dossier with all relevant facts",
+      "properties": {
+        "page_info": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "url_pattern": { "type": "string" },
+            "description": { "type": "string" },
+            "user_roles": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+
+        "functions": {
+          "type": "array",
+          "description": "All functions used in this slice",
+          "items": {
+            "type": "object",
+            "required": ["name", "file", "line"],
+            "properties": {
+              "name": { "type": "string" },
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "signature": { "type": "string" },
+              "calls": { "type": "array", "items": { "type": "string" } },
+              "called_by": { "type": "array", "items": { "type": "string" } },
+              "complexity": { "type": "integer" }
+            }
+          }
+        },
+
+        "classes": {
+          "type": "array",
+          "description": "All classes used in this slice",
+          "items": {
+            "type": "object",
+            "required": ["name", "file"],
+            "properties": {
+              "name": { "type": "string" },
+              "file": { "type": "string" },
+              "methods": { "type": "array", "items": { "type": "string" } },
+              "properties": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+
+        "data_flow": {
+          "type": "array",
+          "description": "Data transformations and flows",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": { "type": "string" },
+              "to": { "type": "string" },
+              "via": { "type": "string" },
+              "data_type": { "type": "string" }
+            }
+          }
+        },
+
+        "business_logic": {
+          "type": "array",
+          "description": "Key business rules and logic",
+          "items": {
+            "type": "object",
+            "properties": {
+              "description": { "type": "string" },
+              "location": { "type": "string" },
+              "conditions": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+
+    "endpoints": {
+      "type": "object",
+      "description": "API endpoints and routes used by this slice",
+      "properties": {
+        "legacy_endpoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["file", "method"],
+            "properties": {
+              "file": { "type": "string" },
+              "method": { "enum": ["GET", "POST", "ANY"] },
+              "params": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+
+        "laravel_routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["method", "uri", "action"],
+            "properties": {
+              "method": { "type": "string" },
+              "uri": { "type": "string" },
+              "name": { "type": "string" },
+              "action": { "type": "string" },
+              "controller": { "type": "string" },
+              "middleware": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+
+        "api_calls": {
+          "type": "array",
+          "description": "Frontend API calls",
+          "items": {
+            "type": "object",
+            "required": ["method", "endpoint", "source"],
+            "properties": {
+              "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+              "endpoint": { "type": "string" },
+              "source": { "type": "string" },
+              "line": { "type": "integer" },
+              "payload": { "type": "object" }
+            }
+          }
+        }
+      }
+    },
+
+    "database": {
+      "type": "object",
+      "description": "Database operations in this slice",
+      "properties": {
+        "tables": {
+          "type": "array",
+          "description": "All tables accessed",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "operations": {
+                "type": "array",
+                "items": { "enum": ["SELECT", "INSERT", "UPDATE", "DELETE"] }
+              },
+              "accessed_from": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+
+        "queries": {
+          "type": "array",
+          "description": "All database queries",
+          "items": {
+            "type": "object",
+            "required": ["file", "line", "type"],
+            "properties": {
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "type": { "enum": ["SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "DROP"] },
+              "query": { "type": "string" },
+              "tables": { "type": "array", "items": { "type": "string" } },
+              "parameterized": { "type": "boolean" }
+            }
+          }
+        },
+
+        "models": {
+          "type": "array",
+          "description": "Eloquent models used",
+          "items": {
+            "type": "object",
+            "required": ["name", "table"],
+            "properties": {
+              "name": { "type": "string" },
+              "table": { "type": "string" },
+              "operations": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+
+    "auth": {
+      "type": "object",
+      "description": "Authentication and authorization in this slice",
+      "properties": {
+        "session_usage": {
+          "type": "array",
+          "description": "Session variables read or written",
+          "items": {
+            "type": "object",
+            "required": ["variable", "file", "line", "operation"],
+            "properties": {
+              "variable": { "type": "string" },
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "operation": { "enum": ["read", "write", "unset"] }
+            }
+          }
+        },
+
+        "permissions": {
+          "type": "array",
+          "description": "Permission checks",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "check": { "type": "string" },
+              "roles": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+
+        "middleware": {
+          "type": "array",
+          "description": "Laravel middleware applied",
+          "items": { "type": "string" }
+        },
+
+        "guards": {
+          "type": "array",
+          "description": "Auth guards used",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "dependencies": {
+      "type": "object",
+      "description": "External dependencies used in this slice",
+      "properties": {
+        "composer_packages": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "npm_packages": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "analysis": {
+      "type": "object",
+      "description": "Static analysis results",
+      "properties": {
+        "complexity": {
+          "type": "object",
+          "properties": {
+            "cyclomatic": { "type": "number" },
+            "cognitive": { "type": "number" },
+            "total_functions": { "type": "integer" }
+          }
+        },
+
+        "security": {
+          "type": "array",
+          "description": "Security findings in this slice",
+          "items": {
+            "type": "object",
+            "required": ["severity", "type", "file", "line"],
+            "properties": {
+              "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+              "type": { "type": "string" },
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "description": { "type": "string" },
+              "code_snippet": { "type": "string" }
+            }
+          }
+        },
+
+        "quality": {
+          "type": "object",
+          "properties": {
+            "phpstan_errors": { "type": "integer" },
+            "psalm_issues": { "type": "integer" },
+            "eslint_warnings": { "type": "integer" }
+          }
+        }
+      }
+    },
+
+    "notes": {
+      "type": "array",
+      "description": "Manual observations and comments",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": { "enum": ["info", "warning", "todo", "risk"] },
+          "message": { "type": "string" },
+          "location": { "type": "string" }
+        }
+      }
+    }
+  }
+}

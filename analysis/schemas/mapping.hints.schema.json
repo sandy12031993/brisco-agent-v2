@@ -1,0 +1,216 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://brisco.test/schemas/mapping.hints.schema.json",
+  "title": "Mapping Hints Schema",
+  "description": "Legacy to target stack mapping suggestions for migration planning",
+  "type": "object",
+  "required": ["meta", "mappings"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["job_id", "generated_at"],
+      "properties": {
+        "job_id": { "type": "string" },
+        "generated_at": { "type": "string", "format": "date-time" },
+        "source_slice": { "type": "string", "description": "Reference to slice.json" },
+        "confidence_threshold": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+
+    "mappings": {
+      "type": "array",
+      "description": "Suggested mappings from legacy to target",
+      "items": {
+        "type": "object",
+        "required": ["legacy", "target", "confidence"],
+        "properties": {
+          "legacy": {
+            "type": "object",
+            "required": ["type", "identifier", "file"],
+            "properties": {
+              "type": { "enum": ["function", "class", "file", "endpoint", "query", "session_var"] },
+              "identifier": { "type": "string", "description": "Function name, class name, file path, etc." },
+              "file": { "type": "string" },
+              "line": { "type": "integer" }
+            }
+          },
+
+          "target": {
+            "type": "object",
+            "required": ["stack", "type", "suggestion"],
+            "properties": {
+              "stack": { "enum": ["laravel", "vue", "both", "shared"] },
+              "type": { "enum": ["controller", "model", "service", "component", "store", "composable", "api_endpoint", "middleware", "helper"] },
+              "suggestion": { "type": "string", "description": "Recommended location/name in target stack" },
+              "namespace": { "type": "string" },
+              "example": { "type": "string", "description": "Code example or pattern" }
+            }
+          },
+
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Confidence score for this mapping suggestion"
+          },
+
+          "rationale": {
+            "type": "string",
+            "description": "Why this mapping is suggested"
+          },
+
+          "dependencies": {
+            "type": "array",
+            "description": "Other legacy items that must be migrated first",
+            "items": { "type": "string" }
+          },
+
+          "complexity": {
+            "enum": ["trivial", "simple", "moderate", "complex", "very_complex"],
+            "description": "Estimated migration complexity"
+          },
+
+          "notes": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "patterns": {
+      "type": "array",
+      "description": "Common patterns detected for bulk migration",
+      "items": {
+        "type": "object",
+        "required": ["pattern_name", "occurrences", "target_pattern"],
+        "properties": {
+          "pattern_name": { "type": "string" },
+          "description": { "type": "string" },
+          "occurrences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": { "type": "string" },
+                "line": { "type": "integer" }
+              }
+            }
+          },
+          "legacy_pattern": { "type": "string", "description": "Regex or example of legacy pattern" },
+          "target_pattern": { "type": "string", "description": "Target implementation pattern" },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+
+    "data_migrations": {
+      "type": "array",
+      "description": "Database and data structure migrations",
+      "items": {
+        "type": "object",
+        "required": ["source", "target"],
+        "properties": {
+          "source": {
+            "type": "object",
+            "properties": {
+              "table": { "type": "string" },
+              "columns": { "type": "array", "items": { "type": "string" } },
+              "query_pattern": { "type": "string" }
+            }
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "model": { "type": "string" },
+              "table": { "type": "string" },
+              "eloquent_pattern": { "type": "string" }
+            }
+          },
+          "transformations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": { "type": "string" },
+                "from": { "type": "string" },
+                "to": { "type": "string" },
+                "logic": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "session_to_auth": {
+      "type": "array",
+      "description": "Legacy session variables to Laravel auth mapping",
+      "items": {
+        "type": "object",
+        "required": ["session_var", "target"],
+        "properties": {
+          "session_var": { "type": "string" },
+          "usage_count": { "type": "integer" },
+          "target": {
+            "type": "object",
+            "properties": {
+              "method": { "enum": ["auth()->user()", "session()", "cache()", "config()", "database"] },
+              "implementation": { "type": "string" },
+              "guard": { "type": "string" }
+            }
+          },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+
+    "api_contracts": {
+      "type": "array",
+      "description": "API contracts that must be maintained for backward compatibility",
+      "items": {
+        "type": "object",
+        "required": ["legacy_endpoint", "laravel_route"],
+        "properties": {
+          "legacy_endpoint": { "type": "string" },
+          "laravel_route": { "type": "string" },
+          "method": { "type": "string" },
+          "request_format": { "type": "object" },
+          "response_format": { "type": "object" },
+          "breaking_changes": { "type": "boolean" },
+          "migration_strategy": { "enum": ["proxy", "adapter", "rewrite", "parallel"] }
+        }
+      }
+    },
+
+    "risks": {
+      "type": "array",
+      "description": "Migration risks and concerns",
+      "items": {
+        "type": "object",
+        "required": ["severity", "description"],
+        "properties": {
+          "severity": { "enum": ["critical", "high", "medium", "low"] },
+          "category": { "enum": ["data_loss", "breaking_change", "performance", "security", "compatibility"] },
+          "description": { "type": "string" },
+          "affected_items": { "type": "array", "items": { "type": "string" } },
+          "mitigation": { "type": "string" }
+        }
+      }
+    },
+
+    "recommendations": {
+      "type": "array",
+      "description": "Strategic recommendations for migration",
+      "items": {
+        "type": "object",
+        "properties": {
+          "priority": { "enum": ["critical", "high", "medium", "low"] },
+          "category": { "enum": ["architecture", "security", "performance", "testing", "deployment"] },
+          "recommendation": { "type": "string" },
+          "rationale": { "type": "string" }
+        }
+      }
+    }
+  }
+}

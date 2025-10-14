@@ -1,0 +1,437 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://brisco.test/schemas/inventory.schema.json",
+  "title": "Stack-Wide Inventory Schema",
+  "description": "Canonical inventory format for the entire codebase across legacy, Laravel, and Vue. All top-level keys (meta, core, laravel, vue, errors) are REQUIRED.",
+  "type": "object",
+  "required": ["meta", "core", "laravel", "vue", "errors"],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "type": "object",
+      "description": "REQUIRED: Metadata about this inventory run",
+      "required": ["jobId", "generatedAt", "hosts"],
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "description": "REQUIRED: Unique job identifier",
+          "minLength": 1
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "REQUIRED: ISO 8601 timestamp"
+        },
+        "hosts": {
+          "type": "object",
+          "description": "REQUIRED: Host URLs for each stack",
+          "required": ["core", "laravel"],
+          "additionalProperties": false,
+          "properties": {
+            "core": { "type": "string", "format": "uri" },
+            "laravel": { "type": "string", "format": "uri" },
+            "vue": { "type": "string", "format": "uri" }
+          }
+        },
+        "version": {
+          "type": "string",
+          "description": "OPTIONAL: Schema version"
+        },
+        "agentVersion": {
+          "type": "string",
+          "description": "OPTIONAL: Analysis agent version"
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "OPTIONAL: Analysis duration"
+        }
+      }
+    },
+
+    "core": {
+      "type": "object",
+      "description": "REQUIRED: Legacy PHP codebase inventory",
+      "required": ["entrypoints", "forms", "ajax", "db", "auth"],
+      "additionalProperties": false,
+      "properties": {
+        "entrypoints": {
+          "type": "array",
+          "description": "REQUIRED: PHP pages that handle HTTP requests (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["file", "method"],
+            "additionalProperties": false,
+            "properties": {
+              "file": { "type": "string", "minLength": 1 },
+              "method": { "enum": ["GET", "POST", "ANY"] },
+              "params": {
+                "type": "array",
+                "description": "OPTIONAL: Expected parameters",
+                "items": { "type": "string" }
+              },
+              "urlPattern": {
+                "type": "string",
+                "description": "OPTIONAL: URL pattern"
+              }
+            }
+          }
+        },
+        "forms": {
+          "type": "array",
+          "description": "REQUIRED: HTML forms in legacy code (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["file", "action", "method"],
+            "properties": {
+              "file": { "type": "string" },
+              "action": { "type": "string" },
+              "method": { "enum": ["GET", "POST"] },
+              "fields": {
+                "type": "array",
+                "description": "OPTIONAL",
+                "items": { "type": "string" }
+              },
+              "line": { "type": "integer", "description": "OPTIONAL" }
+            }
+          }
+        },
+        "ajax": {
+          "type": "array",
+          "description": "REQUIRED: AJAX calls from legacy code (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["file", "target", "method"],
+            "properties": {
+              "file": { "type": "string" },
+              "target": { "type": "string" },
+              "method": { "enum": ["GET", "POST"] },
+              "line": { "type": "integer", "description": "OPTIONAL" }
+            }
+          }
+        },
+        "db": {
+          "type": "object",
+          "description": "REQUIRED: Database operations",
+          "required": ["queries", "tables"],
+          "additionalProperties": false,
+          "properties": {
+            "queries": {
+              "type": "array",
+              "description": "REQUIRED: All queries (empty array if none)",
+              "items": {
+                "type": "object",
+                "required": ["file", "line", "type"],
+                "properties": {
+                  "file": { "type": "string" },
+                  "line": { "type": "integer" },
+                  "type": { "enum": ["SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "DROP", "OTHER"] },
+                  "query": { "type": "string", "description": "OPTIONAL" },
+                  "tables": {
+                    "type": "array",
+                    "description": "OPTIONAL",
+                    "items": { "type": "string" }
+                  },
+                  "parameterized": { "type": "boolean", "description": "OPTIONAL" }
+                }
+              }
+            },
+            "tables": {
+              "type": "array",
+              "description": "REQUIRED: All tables accessed (empty array if none)",
+              "items": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": { "type": "string", "minLength": 1 },
+                  "operations": {
+                    "type": "array",
+                    "description": "OPTIONAL",
+                    "items": { "enum": ["SELECT", "INSERT", "UPDATE", "DELETE"] }
+                  },
+                  "accessedFrom": {
+                    "type": "array",
+                    "description": "OPTIONAL",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "auth": {
+          "type": "object",
+          "description": "REQUIRED: Authentication patterns",
+          "required": ["sessionVars", "checks"],
+          "additionalProperties": false,
+          "properties": {
+            "sessionVars": {
+              "type": "array",
+              "description": "REQUIRED: Session variables (empty array if none)",
+              "items": {
+                "type": "object",
+                "required": ["name", "file", "line", "operation"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "file": { "type": "string" },
+                  "line": { "type": "integer" },
+                  "operation": { "enum": ["read", "write", "unset"] }
+                }
+              }
+            },
+            "checks": {
+              "type": "array",
+              "description": "REQUIRED: Permission/auth checks (empty array if none)",
+              "items": {
+                "type": "object",
+                "required": ["file", "line", "condition"],
+                "properties": {
+                  "file": { "type": "string" },
+                  "line": { "type": "integer" },
+                  "condition": { "type": "string" },
+                  "roles": {
+                    "type": "array",
+                    "description": "OPTIONAL",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "laravel": {
+      "type": "object",
+      "description": "REQUIRED: Laravel application inventory",
+      "required": ["routes", "formRequests", "models", "services", "middleware", "policies"],
+      "additionalProperties": false,
+      "properties": {
+        "routes": {
+          "type": "array",
+          "description": "REQUIRED: All Laravel routes (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["method", "uri", "action"],
+            "properties": {
+              "method": { "type": "string" },
+              "uri": { "type": "string" },
+              "name": { "type": "string", "description": "OPTIONAL" },
+              "action": { "type": "string" },
+              "middleware": {
+                "type": "array",
+                "description": "OPTIONAL",
+                "items": { "type": "string" }
+              },
+              "controller": { "type": "string", "description": "OPTIONAL" },
+              "methodName": { "type": "string", "description": "OPTIONAL" }
+            }
+          }
+        },
+        "formRequests": {
+          "type": "array",
+          "description": "REQUIRED: Form request classes (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["name", "file"],
+            "properties": {
+              "name": { "type": "string" },
+              "file": { "type": "string" },
+              "rules": { "type": "object", "description": "OPTIONAL" }
+            }
+          }
+        },
+        "models": {
+          "type": "array",
+          "description": "REQUIRED: Eloquent models (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["name", "table"],
+            "properties": {
+              "name": { "type": "string" },
+              "table": { "type": "string" },
+              "file": { "type": "string", "description": "OPTIONAL" },
+              "fillable": {
+                "type": "array",
+                "description": "OPTIONAL",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+        "services": {
+          "type": "array",
+          "description": "REQUIRED: Service classes (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["name", "file"],
+            "properties": {
+              "name": { "type": "string" },
+              "file": { "type": "string" },
+              "methods": {
+                "type": "array",
+                "description": "OPTIONAL",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+        "middleware": {
+          "type": "array",
+          "description": "REQUIRED: Middleware (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["name", "file"],
+            "properties": {
+              "name": { "type": "string" },
+              "file": { "type": "string" },
+              "alias": { "type": "string", "description": "OPTIONAL" }
+            }
+          }
+        },
+        "policies": {
+          "type": "array",
+          "description": "REQUIRED: Authorization policies (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["name", "file", "model"],
+            "properties": {
+              "name": { "type": "string" },
+              "file": { "type": "string" },
+              "model": { "type": "string" },
+              "methods": {
+                "type": "array",
+                "description": "OPTIONAL",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "vue": {
+      "type": "object",
+      "description": "REQUIRED: Vue.js frontend inventory",
+      "required": ["routes", "apiCalls", "forms"],
+      "additionalProperties": false,
+      "properties": {
+        "routes": {
+          "type": "array",
+          "description": "REQUIRED: Vue Router routes (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["path", "component"],
+            "properties": {
+              "path": { "type": "string" },
+              "name": { "type": "string", "description": "OPTIONAL" },
+              "component": { "type": "string" },
+              "meta": { "type": "object", "description": "OPTIONAL" }
+            }
+          }
+        },
+        "apiCalls": {
+          "type": "array",
+          "description": "REQUIRED: API calls from Vue (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["method", "endpoint", "sourceFile"],
+            "properties": {
+              "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+              "endpoint": { "type": "string" },
+              "sourceFile": { "type": "string" },
+              "line": { "type": "integer", "description": "OPTIONAL" }
+            }
+          }
+        },
+        "forms": {
+          "type": "array",
+          "description": "REQUIRED: Forms in Vue components (empty array if none)",
+          "items": {
+            "type": "object",
+            "required": ["file", "action"],
+            "properties": {
+              "file": { "type": "string" },
+              "action": { "type": "string" },
+              "fields": {
+                "type": "array",
+                "description": "OPTIONAL",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "crosslinks": {
+      "type": "object",
+      "description": "OPTIONAL: Cross-stack dependencies",
+      "additionalProperties": false,
+      "properties": {
+        "legacyToLaravel": {
+          "type": "array",
+          "description": "OPTIONAL: Legacy → Laravel connections",
+          "items": {
+            "type": "object",
+            "required": ["source", "target", "type"],
+            "properties": {
+              "source": { "type": "string" },
+              "target": { "type": "string" },
+              "type": { "enum": ["proxy", "redirect", "migration", "shared_data"] },
+              "confidence": { "type": "number", "minimum": 0, "maximum": 1, "description": "OPTIONAL" }
+            }
+          }
+        },
+        "vueToLaravel": {
+          "type": "array",
+          "description": "OPTIONAL: Vue → Laravel API connections",
+          "items": {
+            "type": "object",
+            "required": ["vueFile", "laravelRoute"],
+            "properties": {
+              "vueFile": { "type": "string" },
+              "laravelRoute": { "type": "string" },
+              "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"], "description": "OPTIONAL" }
+            }
+          }
+        }
+      }
+    },
+
+    "errors": {
+      "type": "array",
+      "description": "REQUIRED: Analysis errors and warnings (empty array if none)",
+      "items": {
+        "type": "object",
+        "required": ["step", "message"],
+        "properties": {
+          "step": {
+            "type": "string",
+            "description": "REQUIRED: Which analysis step failed",
+            "enum": ["init", "slice", "merge", "hints", "qa", "tool_execution"]
+          },
+          "file": {
+            "type": "string",
+            "description": "OPTIONAL: File where error occurred"
+          },
+          "message": {
+            "type": "string",
+            "description": "REQUIRED: Error message",
+            "minLength": 1
+          },
+          "suggestedInstall": {
+            "type": "string",
+            "description": "OPTIONAL: Installation command to fix missing tool"
+          },
+          "severity": {
+            "type": "string",
+            "description": "OPTIONAL: Error severity",
+            "enum": ["fatal", "error", "warning", "info"]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "$schema": "./schemas/agent.config.schema.json",
+  "version": "1.0.0",
+  "description": "Analysis Agent Configuration - Edit paths and tool locations for your environment",
+
+  "paths": {
+    "legacy_root": "C:\\MAMP\\htdocs\\br\\core",
+    "laravel_root": "C:\\MAMP\\htdocs\\br\\laravel",
+    "vue_root": "C:\\MAMP\\htdocs\\br\\vue",
+    "output_root": ".agent/analysis/runs"
+  },
+
+  "hosts": {
+    "core": "http://core.brisco.test",
+    "laravel": "http://new.brisco.test",
+    "vue_dev": "http://localhost:5173"
+  },
+
+  "execution": {
+    "use_wsl": false,
+    "shell": "powershell",
+    "comment": "Set use_wsl=true to run tools via WSL2. shell can be 'powershell', 'cmd', or 'bash'"
+  },
+
+  "detection": {
+    "prefer_wsl_if_found": true,
+    "probe_timeout_ms": 8000,
+    "comment": "Tool auto-detection settings. prefer_wsl_if_found enables WSL fallback when native tools missing. probe_timeout_ms limits WSL detection time."
+  },
+
+  "tools": {
+    "php": {
+      "path": "auto",
+      "version_check": "php --version",
+      "comment": "Set 'auto' to detect, or explicit path like 'C:\\MAMP\\bin\\php\\php8.2.0\\php.exe'"
+    },
+    "phpstan": {
+      "path": "auto",
+      "config": "phpstan.neon",
+      "enabled": true
+    },
+    "psalm": {
+      "path": "auto",
+      "config": "psalm.xml",
+      "enabled": true
+    },
+    "rector": {
+      "path": "auto",
+      "config": "rector.php",
+      "enabled": false,
+      "comment": "Disabled by default - enable for refactoring hints"
+    },
+    "ripgrep": {
+      "path": "auto",
+      "binary": "rg",
+      "comment": "Install from https://github.com/BurntSushi/ripgrep/releases"
+    },
+    "artisan": {
+      "path": "auto",
+      "binary": "php artisan",
+      "root": "laravel_root"
+    },
+    "composer": {
+      "path": "auto",
+      "binary": "composer"
+    },
+    "node": {
+      "path": "auto",
+      "version_check": "node --version"
+    },
+    "npm": {
+      "path": "auto",
+      "binary": "npm"
+    },
+    "tsc": {
+      "path": "auto",
+      "binary": "tsc",
+      "root": "vue_root"
+    }
+  },
+
+  "database": {
+    "host": "mysql",
+    "port": 3306,
+    "database": "brisco",
+    "username": "brisco",
+    "password": "brisco",
+    "comment": "Used for schema introspection if needed"
+  },
+
+  "analysis": {
+    "max_depth": 5,
+    "include_vendor": false,
+    "include_node_modules": false,
+    "timeout_seconds": 300,
+    "comment": "Max traversal depth for dependency analysis"
+  },
+
+  "output": {
+    "format": "json",
+    "pretty_print": true,
+    "emit_logs": true,
+    "log_level": "info"
+  },
+
+  "profiles": {
+    "agent-docker": {
+      "tools": {
+        "php": "docker compose -f C:\\MAMP\\htdocs\\br\\.agent\\agent-docker\\docker-compose.yml exec agent php",
+        "composer": "docker compose -f C:\\MAMP\\htdocs\\br\\.agent\\agent-docker\\docker-compose.yml exec agent composer",
+        "phpstan": "docker compose -f C:\\MAMP\\htdocs\\br\\.agent\\agent-docker\\docker-compose.yml exec agent bash -lc \"php /root/.config/composer/vendor/bin/phpstan\"",
+        "psalm": "docker compose -f C:\\MAMP\\htdocs\\br\\.agent\\agent-docker\\docker-compose.yml exec agent bash -lc \"php /root/.config/composer/vendor/bin/psalm\"",
+        "rector": "docker compose -f C:\\MAMP\\htdocs\\br\\.agent\\agent-docker\\docker-compose.yml exec agent bash -lc \"php /root/.config/composer/vendor/bin/rector\"",
+        "tsc": "docker compose -f C:\\MAMP\\htdocs\\br\\.agent\\agent-docker\\docker-compose.yml exec agent bash -lc \"/usr/local/nvm/versions/node/v20.19.5/bin/tsc\"",
+        "node": "docker compose -f C:\\MAMP\\htdocs\\br\\.agent\\agent-docker\\docker-compose.yml exec agent bash -lc \"/usr/local/nvm/versions/node/v20.19.5/bin/node\"",
+        "npm": "docker compose -f C:\\MAMP\\htdocs\\br\\.agent\\agent-docker\\docker-compose.yml exec agent bash -lc \"/usr/local/nvm/versions/node/v20.19.5/bin/npm\"",
+        "ripgrep": "docker compose -f C:\\MAMP\\htdocs\\br\\.agent\\agent-docker\\docker-compose.yml exec agent rg",
+        "artisan": "docker compose -f C:\\MAMP\\htdocs\\br\\.agent\\agent-docker\\docker-compose.yml exec agent bash -lc \"cd /laravel && php artisan\"",
+        "artisan_br": "docker compose -f C:\\MAMP\\htdocs\\br\\docker-brisco\\docker-compose.yml exec php74 php artisan"
+      }
+    }
+  },
+
+  "modes": {
+    "use_artisan": true,
+    "artisan_tool": "artisan_br"
+  },
+
+  "active_profile": "agent-docker"
+}

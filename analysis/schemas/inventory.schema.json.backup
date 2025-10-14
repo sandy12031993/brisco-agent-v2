@@ -1,0 +1,529 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://brisco.test/schemas/inventory.schema.json",
+  "title": "Stack-Wide Inventory Schema",
+  "description": "Canonical inventory format for the entire codebase across legacy, Laravel, and Vue",
+  "type": "object",
+  "required": ["meta", "core", "laravel", "vue"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "description": "Metadata about this inventory",
+      "required": ["version", "generated_at", "job_id"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "Schema version",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "job_id": {
+          "type": "string",
+          "description": "Unique job identifier"
+        },
+        "agent_version": {
+          "type": "string"
+        },
+        "duration_seconds": {
+          "type": "number"
+        },
+        "seed_files": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Initial entry points for analysis"
+        }
+      }
+    },
+
+    "core": {
+      "type": "object",
+      "description": "Legacy PHP codebase inventory",
+      "properties": {
+        "root": { "type": "string" },
+        "files": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/php_file" }
+        },
+        "functions": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/php_function" }
+        },
+        "classes": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/php_class" }
+        },
+        "includes": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/include_statement" }
+        },
+        "database": {
+          "$ref": "#/definitions/database_usage"
+        },
+        "security": {
+          "$ref": "#/definitions/security_findings"
+        },
+        "stats": {
+          "$ref": "#/definitions/stats"
+        }
+      }
+    },
+
+    "laravel": {
+      "type": "object",
+      "description": "Laravel application inventory",
+      "properties": {
+        "root": { "type": "string" },
+        "routes": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/laravel_route" }
+        },
+        "controllers": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/laravel_controller" }
+        },
+        "models": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/laravel_model" }
+        },
+        "middleware": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/laravel_middleware" }
+        },
+        "migrations": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/migration" }
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "stats": {
+          "$ref": "#/definitions/stats"
+        }
+      }
+    },
+
+    "vue": {
+      "type": "object",
+      "description": "Vue.js frontend inventory",
+      "properties": {
+        "root": { "type": "string" },
+        "components": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/vue_component" }
+        },
+        "stores": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/vue_store" }
+        },
+        "routes": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/vue_route" }
+        },
+        "api_calls": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/api_call" }
+        },
+        "stats": {
+          "$ref": "#/definitions/stats"
+        }
+      }
+    },
+
+    "crosslinks": {
+      "type": "object",
+      "description": "Cross-stack dependencies and relationships",
+      "properties": {
+        "core_to_laravel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/crosslink" }
+        },
+        "laravel_to_vue": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/crosslink" }
+        },
+        "shared_data": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/shared_data" }
+        }
+      }
+    },
+
+    "errors": {
+      "type": "array",
+      "description": "Analysis errors and warnings",
+      "items": { "$ref": "#/definitions/error_entry" }
+    }
+  },
+
+  "definitions": {
+    "php_file": {
+      "type": "object",
+      "required": ["path", "relative_path"],
+      "properties": {
+        "path": { "type": "string" },
+        "relative_path": { "type": "string" },
+        "size_bytes": { "type": "integer" },
+        "lines": { "type": "integer" },
+        "modified_at": { "type": "string", "format": "date-time" },
+        "hash": { "type": "string" }
+      }
+    },
+
+    "php_function": {
+      "type": "object",
+      "required": ["name", "file", "line"],
+      "properties": {
+        "name": { "type": "string" },
+        "file": { "type": "string" },
+        "line": { "type": "integer" },
+        "signature": { "type": "string" },
+        "params": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "return_type": { "type": "string" },
+        "calls": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Functions this function calls"
+        },
+        "called_by": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "php_class": {
+      "type": "object",
+      "required": ["name", "file", "line"],
+      "properties": {
+        "name": { "type": "string" },
+        "file": { "type": "string" },
+        "line": { "type": "integer" },
+        "namespace": { "type": "string" },
+        "extends": { "type": "string" },
+        "implements": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "methods": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/php_function" }
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "visibility": { "enum": ["public", "protected", "private"] },
+              "type": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "include_statement": {
+      "type": "object",
+      "required": ["source_file", "target", "line"],
+      "properties": {
+        "source_file": { "type": "string" },
+        "target": { "type": "string" },
+        "line": { "type": "integer" },
+        "type": { "enum": ["include", "require", "include_once", "require_once"] },
+        "resolved_path": { "type": "string" }
+      }
+    },
+
+    "database_usage": {
+      "type": "object",
+      "properties": {
+        "queries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "query": { "type": "string" },
+              "type": { "enum": ["SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "DROP", "OTHER"] },
+              "tables": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": { "type": "string" },
+              "line": { "type": "integer" },
+              "type": { "enum": ["mysqli", "PDO", "mysql_*", "other"] }
+            }
+          }
+        }
+      }
+    },
+
+    "security_findings": {
+      "type": "object",
+      "properties": {
+        "sql_injection_risk": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/security_issue" }
+        },
+        "xss_risk": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/security_issue" }
+        },
+        "code_execution_risk": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/security_issue" }
+        },
+        "superglobal_usage": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/security_issue" }
+        }
+      }
+    },
+
+    "security_issue": {
+      "type": "object",
+      "required": ["file", "line", "severity"],
+      "properties": {
+        "file": { "type": "string" },
+        "line": { "type": "integer" },
+        "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+        "description": { "type": "string" },
+        "code_snippet": { "type": "string" }
+      }
+    },
+
+    "laravel_route": {
+      "type": "object",
+      "required": ["method", "uri", "action"],
+      "properties": {
+        "method": { "type": "string" },
+        "uri": { "type": "string" },
+        "name": { "type": "string" },
+        "action": { "type": "string" },
+        "middleware": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "controller": { "type": "string" },
+        "method_name": { "type": "string" }
+      }
+    },
+
+    "laravel_controller": {
+      "type": "object",
+      "required": ["name", "file"],
+      "properties": {
+        "name": { "type": "string" },
+        "file": { "type": "string" },
+        "namespace": { "type": "string" },
+        "methods": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "line": { "type": "integer" },
+              "route": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "laravel_model": {
+      "type": "object",
+      "required": ["name", "table"],
+      "properties": {
+        "name": { "type": "string" },
+        "table": { "type": "string" },
+        "file": { "type": "string" },
+        "fillable": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "guarded": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "type": { "enum": ["hasOne", "hasMany", "belongsTo", "belongsToMany", "morphTo", "morphMany"] },
+              "related": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "laravel_middleware": {
+      "type": "object",
+      "required": ["name", "file"],
+      "properties": {
+        "name": { "type": "string" },
+        "file": { "type": "string" },
+        "alias": { "type": "string" },
+        "priority": { "type": "integer" }
+      }
+    },
+
+    "migration": {
+      "type": "object",
+      "required": ["file", "timestamp"],
+      "properties": {
+        "file": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "name": { "type": "string" },
+        "tables": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "vue_component": {
+      "type": "object",
+      "required": ["name", "file"],
+      "properties": {
+        "name": { "type": "string" },
+        "file": { "type": "string" },
+        "props": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "emits": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "imports": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "api_calls": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "vue_store": {
+      "type": "object",
+      "required": ["name", "file"],
+      "properties": {
+        "name": { "type": "string" },
+        "file": { "type": "string" },
+        "state": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "actions": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "getters": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "vue_route": {
+      "type": "object",
+      "required": ["path", "component"],
+      "properties": {
+        "path": { "type": "string" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "meta": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+
+    "api_call": {
+      "type": "object",
+      "required": ["method", "endpoint", "source_file"],
+      "properties": {
+        "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+        "endpoint": { "type": "string" },
+        "source_file": { "type": "string" },
+        "line": { "type": "integer" },
+        "params": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "crosslink": {
+      "type": "object",
+      "required": ["source", "target", "type"],
+      "properties": {
+        "source": { "type": "string" },
+        "target": { "type": "string" },
+        "type": { "enum": ["function_call", "class_usage", "data_flow", "api_endpoint", "other"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+
+    "shared_data": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "enum": ["session", "global", "config", "database", "api"] },
+        "sources": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "consumers": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "stats": {
+      "type": "object",
+      "properties": {
+        "file_count": { "type": "integer" },
+        "line_count": { "type": "integer" },
+        "function_count": { "type": "integer" },
+        "class_count": { "type": "integer" },
+        "complexity_score": { "type": "number" }
+      }
+    },
+
+    "error_entry": {
+      "type": "object",
+      "required": ["severity", "message"],
+      "properties": {
+        "severity": { "enum": ["error", "warning", "info"] },
+        "message": { "type": "string" },
+        "file": { "type": "string" },
+        "line": { "type": "integer" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

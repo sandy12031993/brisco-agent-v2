@@ -1,0 +1,283 @@
+# Analysis Agent Tool Commands
+# Variables: {path}, {project}, {root}, {config}, {output}, {format}
+# All commands are templates - the agent will substitute variables at runtime
+#
+# Platform Notes:
+# - Windows commands run via PowerShell or cmd.exe
+# - WSL commands run via wsl.exe with /mnt/c/ path translation
+# - Agent auto-detects and resolves tool paths (see tool_readme.md)
+#
+# Large Repository Notes:
+# - PHPStan/Psalm support --memory-limit=1G flag for large codebases
+# - Use --max-files=N to limit scope on very large repos
+# - Commands here show standard usage; adjust flags per project needs
+
+version: "1.0.0"
+
+# PHP Static Analysis
+phpstan_scan:
+  command: 'phpstan analyse --error-format=json --no-progress --memory-limit=1G "{path}"'
+  description: "PHPStan static analysis with JSON output"
+  requires: ["php", "phpstan"]
+  timeout: 60
+  output_format: "json"
+  examples:
+    windows: 'C:\tools\phpstan.phar analyse --error-format=json --no-progress "C:\MAMP\htdocs\br\core"'
+    wsl: 'wsl.exe /usr/local/bin/phpstan analyse --error-format=json --no-progress /mnt/c/MAMP/htdocs/br/core'
+  large_repo_flags: "--memory-limit=1G --max-files=500"
+
+phpstan_baseline:
+  command: 'phpstan analyse --error-format=json --generate-baseline "{output}"'
+  description: "Generate PHPStan baseline for existing errors"
+  requires: ["php", "phpstan"]
+  timeout: 120
+
+psalm_scan:
+  command: 'psalm --output-format=json --no-cache "{path}"'
+  description: "Psalm static analysis with JSON output"
+  requires: ["php", "psalm"]
+  timeout: 60
+  output_format: "json"
+  examples:
+    windows: 'C:\tools\psalm.phar --output-format=json "C:\MAMP\htdocs\br\core"'
+    wsl: 'wsl.exe /usr/bin/psalm --output-format=json /mnt/c/MAMP/htdocs/br/core'
+  large_repo_flags: "--memory-limit=1G --threads=4"
+
+psalm_taint:
+  command: 'psalm --taint-analysis --output-format=json "{path}"'
+  description: "Psalm taint analysis for security vulnerabilities"
+  requires: ["php", "psalm"]
+  timeout: 120
+
+# PHP Refactoring
+rector_dry:
+  command: 'rector process "{path}" --dry-run --ansi --no-diffs'
+  description: "Rector dry-run analysis for upgrade suggestions"
+  requires: ["php", "rector"]
+  timeout: 120
+
+rector_apply:
+  command: 'rector process "{path}"'
+  description: "Apply Rector refactoring rules (use with caution)"
+  requires: ["php", "rector"]
+  timeout: 120
+  warning: "DESTRUCTIVE - modifies source files"
+
+# Code Search & Pattern Detection
+ripgrep_php:
+  command: 'rg --json --no-ignore -n -e "(include|require|\\$_(GET|POST|REQUEST|SESSION)|mysqli|PDO)" "{path}"'
+  description: "Search for legacy PHP patterns (includes, superglobals, DB)"
+  requires: ["ripgrep"]
+  timeout: 30
+  output_format: "jsonlines"
+  examples:
+    windows: 'rg.exe --json --no-ignore -n -e "(include|require)" "C:\MAMP\htdocs\br\core"'
+    wsl: 'wsl.exe rg --json --no-ignore -n -e "(include|require)" /mnt/c/MAMP/htdocs/br/core'
+  large_repo_flags: "--max-filesize=1M --max-count=1000"
+
+ripgrep_sql:
+  command: 'rg --json -n -i -e "(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP).*FROM" "{path}"'
+  description: "Find SQL queries in code"
+  requires: ["ripgrep"]
+  timeout: 30
+
+ripgrep_security:
+  command: 'rg --json -n -e "(eval|exec|shell_exec|system|passthru|`|\\$\\$)" "{path}"'
+  description: "Find potentially dangerous PHP functions"
+  requires: ["ripgrep"]
+  timeout: 30
+
+ripgrep_sessions:
+  command: 'rg --json -n -e "\\$_SESSION\\[" "{path}"'
+  description: "Find session variable usage"
+  requires: ["ripgrep"]
+  timeout: 30
+
+ripgrep_globals:
+  command: 'rg --json -n -e "\\$(GLOBALS|_GET|_POST|_REQUEST|_COOKIE|_SERVER|_ENV|_FILES)" "{path}"'
+  description: "Find all PHP superglobal usage"
+  requires: ["ripgrep"]
+  timeout: 30
+
+# Laravel Introspection (via docker-brisco)
+artisan_routes_json:
+  command: 'artisan_br route:list --json'
+  description: "Export Laravel routes as JSON via docker-brisco"
+  requires: ["artisan_br"]
+  timeout: 30
+  output_format: "json"
+
+artisan_route_cache_clear:
+  command: 'artisan_br cache:clear'
+  description: "Clear Laravel route cache via docker-brisco"
+  requires: ["artisan_br"]
+  timeout: 15
+
+# Laravel Introspection (legacy agent-docker)
+artisan_routes:
+  command: 'artisan route:list --json'
+  description: "Export all Laravel routes as JSON"
+  requires: ["php", "artisan"]
+  timeout: 30
+  output_format: "json"
+  working_dir: "{laravel_root}"
+
+artisan_models:
+  command: 'php artisan model:show --json'
+  description: "Export Laravel model metadata"
+  requires: ["php", "artisan"]
+  timeout: 30
+  working_dir: "{laravel_root}"
+
+artisan_config:
+  command: 'php artisan config:show --json'
+  description: "Export Laravel configuration"
+  requires: ["php", "artisan"]
+  timeout: 15
+  working_dir: "{laravel_root}"
+
+artisan_events:
+  command: 'php artisan event:list --json'
+  description: "List all Laravel events and listeners"
+  requires: ["php", "artisan"]
+  timeout: 15
+  working_dir: "{laravel_root}"
+
+# TypeScript / Vue Analysis
+tsc_check:
+  command: 'tsc --noEmit --pretty false'
+  description: "TypeScript type checking without emit"
+  requires: ["node", "tsc"]
+  timeout: 60
+  working_dir: "{vue_root}"
+  examples:
+    windows: 'C:\Program Files\nodejs\tsc.cmd --noEmit --pretty false'
+    wsl: 'wsl.exe tsc --noEmit --pretty false'
+  large_repo_flags: "--incremental --skipLibCheck"
+
+tsc_ast:
+  command: 'tsc --noEmit --project tsconfig.json'
+  description: "TypeScript AST generation with type checking"
+  requires: ["node", "tsc"]
+  timeout: 30
+  working_dir: "{vue_root}"
+
+vue_lint:
+  command: 'npm run lint -- --format json'
+  description: "Run Vue/ESLint checks with JSON output"
+  requires: ["node", "npm"]
+  timeout: 60
+  working_dir: "{vue_root}"
+
+# Vue Route & API Detection
+vue_routes_scan:
+  command: 'rg --json -n -e "path:\\s*[\"\''`](\\/[^\"\''`]+)[\"\''`]" C:\\MAMP\\htdocs\\br\\laravel\\resources\\app\\src\\routes'
+  description: "Scan Vue route definitions for path patterns"
+  requires: ["ripgrep"]
+  timeout: 30
+  output_format: "jsonlines"
+
+vue_api_scan:
+  command: 'rg --json -n -e "(axios\\.(get|post|put|patch|delete)|fetch\\()\\s*[\"\''`](\\/[^\"\''`]+)" C:\\MAMP\\htdocs\\br\\laravel\\resources\\app'
+  description: "Scan Vue files for axios/fetch API calls"
+  requires: ["ripgrep"]
+  timeout: 30
+  output_format: "jsonlines"
+
+# Dependency Analysis
+composer_deps:
+  command: 'composer show --format=json'
+  description: "List all Composer dependencies"
+  requires: ["composer"]
+  timeout: 30
+  output_format: "json"
+  working_dir: "{project}"
+
+npm_deps:
+  command: 'npm list --json'
+  description: "List all NPM dependencies"
+  requires: ["npm"]
+  timeout: 30
+  output_format: "json"
+  working_dir: "{vue_root}"
+
+# Database Introspection
+db_schema:
+  command: 'php artisan schema:dump --json'
+  description: "Export database schema as JSON (if available)"
+  requires: ["php", "artisan"]
+  timeout: 60
+  working_dir: "{laravel_root}"
+
+# Custom PHP Parsers (to be implemented)
+parse_php_functions:
+  command: 'php .agent/analysis/adapters/parse_functions.php "{path}"'
+  description: "Extract function signatures from PHP file"
+  requires: ["php"]
+  timeout: 15
+  output_format: "json"
+  comment: "Adapter script TBD"
+
+parse_php_classes:
+  command: 'php .agent/analysis/adapters/parse_classes.php "{path}"'
+  description: "Extract class definitions from PHP file"
+  requires: ["php"]
+  timeout: 15
+  output_format: "json"
+  comment: "Adapter script TBD"
+
+parse_php_includes:
+  command: 'php .agent/analysis/adapters/parse_includes.php "{path}"'
+  description: "Extract all include/require statements"
+  requires: ["php"]
+  timeout: 15
+  output_format: "json"
+  comment: "Adapter script TBD"
+
+# File System Operations
+list_files:
+  command: 'dir /B /S "{path}"'
+  description: "List all files recursively (Windows)"
+  platform: "windows"
+  timeout: 30
+
+list_files_unix:
+  command: 'find "{path}" -type f'
+  description: "List all files recursively (Unix/WSL)"
+  platform: "unix"
+  timeout: 30
+
+# Validation
+validate_json:
+  command: 'python -m json.tool "{path}"'
+  description: "Validate JSON file syntax"
+  requires: ["python"]
+  timeout: 5
+
+validate_yaml:
+  command: 'yamllint "{path}"'
+  description: "Validate YAML file syntax"
+  requires: ["yamllint"]
+  timeout: 5
+  optional: true
+
+# Utility
+count_lines:
+  command: 'cloc "{path}" --json'
+  description: "Count lines of code by language"
+  requires: ["cloc"]
+  timeout: 30
+  output_format: "json"
+  optional: true
+
+git_log:
+  command: 'git log --format="%H|%an|%ae|%ad|%s" --date=iso --follow -- "{path}"'
+  description: "Get git history for a file"
+  requires: ["git"]
+  timeout: 15
+
+git_blame:
+  command: 'git blame --line-porcelain "{path}"'
+  description: "Get git blame for ownership analysis"
+  requires: ["git"]
+  timeout: 15

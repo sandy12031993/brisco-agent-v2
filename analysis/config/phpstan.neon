@@ -1,0 +1,17 @@
+parameters:
+    level: 3
+    paths:
+        - /core
+        - /laravel/app
+        - /laravel/routes
+    phpVersion: 50600
+    memory_limit: 1G
+    excludePaths:
+        - /core/phpmyadmin/*
+        - /core/PHPExcel/*
+        - /laravel/vendor/*
+        - /laravel/storage/*
+    ignoreErrors:
+        - '#Unsafe usage of new static#'
+        - '#Variable.*might not be defined#'
+    reportUnmatchedIgnoredErrors: false

@@ -1,0 +1,45 @@
+name: br-agent
+
+services:
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: br-agent
+    tty: true
+    stdin_open: true
+    working_dir: /agent
+
+    environment:
+      # Timezone and API keys
+      TZ: ${TZ:-Asia/Kolkata}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      NVM_DIR: /usr/local/nvm
+
+    volumes:
+      # Main agent workspace (read/write)
+      - ../:/agent
+
+      # Your other project folders mounted read-only
+      - ../../core:/core:ro
+      - ../../laravel:/laravel:ro
+      - ../../vue:/vue:ro
+
+      # Optional — allow agent to spawn sibling containers later
+      # Uncomment only if needed
+      # - /var/run/docker.sock:/var/run/docker.sock
+
+    # You can attach to the main stack network if desired
+    # networks:
+    #   - brisco_net
+
+    # By default, no ports exposed (interactive shell only)
+    # expose:
+    #   - "8080"
+
+# Optional shared network with main stack (uncomment to link)
+# networks:
+#   brisco_net:
+#     external: true
