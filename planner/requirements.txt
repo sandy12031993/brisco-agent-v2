@@ -1,0 +1,19 @@
+# Task Planner Agent Dependencies
+# Python 3.12+
+
+# CLI framework
+typer>=0.9.0
+rich>=13.7.0
+
+# Data validation and modeling
+pydantic>=2.5.0
+jsonschema>=4.20.0
+
+# Template rendering
+jinja2>=3.1.2
+
+# Date/time utilities
+python-dateutil>=2.8.2
+
+# File pattern matching
+pathspec>=0.11.2

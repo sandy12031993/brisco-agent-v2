@@ -83,10 +83,21 @@ RUN python3 -m venv /opt/agent-venv \
  && /opt/agent-venv/bin/python -m pip install --upgrade pip setuptools wheel
 ENV VIRTUAL_ENV=/opt/agent-venv
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
+
+# Install base Python packages
 RUN pip install --no-cache-dir \
       requests beautifulsoup4 lxml \
       pandas tiktoken \
       openai langchain
+
+# Copy and install Analysis Agent requirements
+COPY ../analysis/requirements.txt /tmp/analysis-requirements.txt
+RUN pip install --no-cache-dir -r /tmp/analysis-requirements.txt
+
+# Copy and install Planner Agent requirements
+COPY ../planner/requirements.txt /tmp/planner-requirements.txt
+RUN pip install --no-cache-dir -r /tmp/planner-requirements.txt
+
 # (Optional) convenience aliases for venv tools
 RUN ln -sf /opt/agent-venv/bin/python /usr/local/bin/agent-python \
  && ln -sf /opt/agent-venv/bin/pip    /usr/local/bin/agent-pip

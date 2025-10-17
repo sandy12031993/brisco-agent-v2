@@ -1,0 +1,18 @@
+# Analysis Agent Dependencies
+# Python 3.12+
+
+# CLI framework
+typer>=0.9.0
+rich>=13.7.0
+
+# Data validation and modeling
+pydantic>=2.5.0
+
+# Date/time utilities
+python-dateutil>=2.8.2
+
+# File operations
+pathlib>=1.0.1
+
+# JSON processing (built-in, no install needed)
+# subprocess (built-in, no install needed)

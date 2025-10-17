@@ -1,0 +1,101 @@
+# Task Planner Agent Command Templates
+# For use by the Orchestrator to invoke planner operations
+# Variables: {job}, {task}, {feature}, {analysis_path}, {output_path}
+
+version: "1.0.0"
+
+# Mode: INIT - Initialize planner workspace
+init:
+  command: 'python3 /agent/planner/src/main.py init --job "{job}" --task "{task}"'
+  description: "Initialize planner workspace for a task"
+  requires: ["python3"]
+  timeout: 10
+  output_format: "text"
+  examples:
+    docker: 'docker exec agent-container python3 /agent/planner/src/main.py init --job dev --task plan-001'
+
+# Mode: PLAN - Generate migration plan
+plan:
+  command: 'python3 /agent/planner/src/main.py plan --job "{job}" --task "{task}" --feature "{feature}"'
+  description: "Generate migration plan from analysis outputs"
+  requires: ["python3"]
+  timeout: 60
+  output_format: "json"
+  examples:
+    docker: 'docker exec agent-container python3 /agent/planner/src/main.py plan --job dev --task plan-001 --feature "/shopify/stores"'
+  optional_flags:
+    - '--analysis-job {analysis_job_id}'
+    - '--no-markdown'
+    - '--verbose'
+
+# Mode: QA - Validate generated plan
+qa:
+  command: 'python3 /agent/planner/src/main.py qa --job "{job}" --task "{task}"'
+  description: "Validate plan.json against schema and business rules"
+  requires: ["python3"]
+  timeout: 30
+  output_format: "json"
+  examples:
+    docker: 'docker exec agent-container python3 /agent/planner/src/main.py qa --job dev --task plan-001'
+  optional_flags:
+    - '--strict'
+    - '--report-path {custom_path}'
+
+# Utility: List all plans
+list_plans:
+  command: 'python3 /agent/planner/src/main.py list --job "{job}"'
+  description: "List all plans for a job"
+  requires: ["python3"]
+  timeout: 5
+  output_format: "text"
+
+# Utility: Show plan details
+show_plan:
+  command: 'python3 /agent/planner/src/main.py show --job "{job}" --task "{task}"'
+  description: "Display plan details in human-readable format"
+  requires: ["python3"]
+  timeout: 5
+  output_format: "text"
+
+# ===== Docker-Wrapped Commands =====
+# For use with agent-docker container via docker compose
+# Assumes venv exists at /agent/planner/.venv
+
+# INIT Mode: Docker-wrapped
+init_docker:
+  command: >-
+    docker compose -f C:\MAMP\htdocs\br\.agent\agent-docker\docker-compose.yml
+    exec agent bash -lc
+    ". /agent/planner/.venv/bin/activate && python /agent/planner/src/main.py init --job {{job}} --task {{task}}"
+  description: "Initialize planner workspace (via container)"
+  requires: ["docker"]
+  timeout: 10
+  output_format: "text"
+
+# PLAN Mode: Docker-wrapped
+plan_docker:
+  command: >-
+    docker compose -f C:\MAMP\htdocs\br\.agent\agent-docker\docker-compose.yml
+    exec agent bash -lc
+    ". /agent/planner/.venv/bin/activate && python /agent/planner/src/main.py plan --job {{job}} --task {{task}} --feature '{{feature}}'"
+  description: "Generate migration plan (via container)"
+  requires: ["docker"]
+  timeout: 60
+  output_format: "json"
+  optional_flags:
+    - '--analysis-job {analysis_job_id}'
+    - '--no-markdown'
+    - '--verbose'
+
+# QA Mode: Docker-wrapped
+qa_docker:
+  command: >-
+    docker compose -f C:\MAMP\htdocs\br\.agent\agent-docker\docker-compose.yml
+    exec agent bash -lc
+    ". /agent/planner/.venv/bin/activate && python /agent/planner/src/main.py qa --job {{job}} --task {{task}}"
+  description: "Validate plan (via container)"
+  requires: ["docker"]
+  timeout: 30
+  output_format: "json"
+  optional_flags:
+    - '--strict'

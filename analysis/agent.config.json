@@ -4,10 +4,10 @@
   "description": "Analysis Agent Configuration - Edit paths and tool locations for your environment",
 
   "paths": {
-    "legacy_root": "C:\\MAMP\\htdocs\\br\\core",
-    "laravel_root": "C:\\MAMP\\htdocs\\br\\laravel",
-    "vue_root": "C:\\MAMP\\htdocs\\br\\vue",
-    "output_root": ".agent/analysis/runs"
+    "legacy_root": "/core",
+    "laravel_root": "/laravel",
+    "vue_root": "/laravel/resources/app",
+    "output_root": "/agent/analysis/runs"
   },
 
   "hosts": {

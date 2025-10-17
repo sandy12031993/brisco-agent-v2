@@ -1,0 +1,67 @@
+{
+  "$schema": "./schemas/agent.config.schema.json",
+  "version": "1.0.0",
+  "description": "Task Planner Agent Configuration - Generates migration plans from analysis outputs",
+
+  "paths": {
+    "analysis_root": "/agent/analysis/runs",
+    "planner_root": "/agent/planner/runs",
+    "templates_root": "/agent/planner/templates",
+    "schemas_root": "/agent/planner/schemas"
+  },
+
+  "defaults": {
+    "job_id": "dev",
+    "task_prefix": "plan",
+    "output_format": "json",
+    "generate_markdown": true,
+    "validate_on_generate": true
+  },
+
+  "input_files": {
+    "inventory": "inventory.json",
+    "hints": "mapping.hints.json",
+    "refs": "planner.refs.json"
+  },
+
+  "output_files": {
+    "plan_json": "plan.json",
+    "plan_markdown": "plan.md",
+    "qa_report": "qa.report.json"
+  },
+
+  "plan_generation": {
+    "max_steps": 50,
+    "complexity_threshold": 0.7,
+    "priority_weights": {
+      "high": 3,
+      "medium": 2,
+      "low": 1
+    },
+    "step_templates": {
+      "model_creation": "Create Laravel Model: {model_name}",
+      "controller_creation": "Create Laravel Controller: {controller_name}",
+      "api_migration": "Migrate API endpoint: {endpoint}",
+      "validation_creation": "Create FormRequest: {request_class}",
+      "vue_component": "Create Vue component: {component_name}",
+      "database_migration": "Create database migration: {table_name}"
+    }
+  },
+
+  "qa": {
+    "min_steps": 1,
+    "max_steps": 100
+  },
+
+  "qa_validation": {
+    "required_fields": ["taskId", "feature", "steps", "dependencies"],
+    "validate_dependencies": true,
+    "check_circular_deps": true
+  },
+
+  "logging": {
+    "level": "INFO",
+    "format": "[%(asctime)s] %(levelname)s: %(message)s",
+    "date_format": "%Y-%m-%d %H:%M:%S"
+  }
+}
